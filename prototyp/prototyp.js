@@ -120,7 +120,8 @@ const seiteEinstellungen = () => `<h1 tabindex="-1">Einstellungen</h1>
     ${frage('Unter welchem Namen laufen deine Apps?', FIRMA, '', 'Jede App bekommt davor ihren eigenen Namen, zum Beispiel urlaub.' + FIRMA + '.')}
     ${frage('Wohin schicken wir dir Nachrichten?', esc(S.meldungen), aendern('meldungen', 'Mail-Adresse'), 'Nur, wenn du etwas tun musst.')}
     ${frage('Will deine IT mehr wissen?', 'Alles Technische auf einer Seite', '<a class="k text" href="#it">Ansehen</a>', 'Du selbst brauchst das nicht.')}
-  </ul>`;
+  </ul>
+  <p class="reihe" style="margin-top:28px"><a class="k text" href="https://www.kontorstack.com/imprint">Impressum</a><a class="k text" href="https://www.kontorstack.com/privacy">Datenschutz</a></p>`;
 
 const IT = [
   ['Laufzeit','Rechenleistung und Skalierung, getrennt pro Kunde und App'],

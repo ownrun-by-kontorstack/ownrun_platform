@@ -9,3 +9,5 @@ Ownrun bringt Apps, die mit KI gebaut wurden, online und hält sie am Laufen. Wa
 - Neue Bildschirme nutzen das Muster Frage, Antwort, höchstens ein Knopf. Erlaubte Wörter stehen im UX-Konzept.
 - Texte in der Oberfläche sind deutsch, per Du und ohne Fachwörter.
 - Das Repo ist öffentlich. Keine Kundennamen, keine internen Sicherheitsdetails, keine Zugangsdaten.
+- **Nach Azure geht es nur über einen Merge nach `main`.** Lege dort nie etwas von Hand an und frage nicht nach Azure-Zugangsdaten. Wie es läuft: [infra/README.md](infra/README.md).
+- Vor jedem Commit muss `npm test` grün sein. Kommt eine Aufgabe für Nutzer dazu, kommt sie auch in `tests/mail-test.mjs`.

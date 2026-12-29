@@ -144,7 +144,7 @@ dialog .satz{margin:22px 0 0;padding:22px;font-size:16px}
 /* Leiste des Prototyps, gehört nicht zum Produkt */
 .labor{background:var(--tinte);color:#fff;font-size:15px;position:relative;z-index:4}
 .leiste{display:flex;align-items:center;gap:8px 20px;padding:8px 24px;min-height:60px}
-.hinweis{color:#B9C8C1;margin-right:auto}
+.hinweis{color:#B9C8C1;margin-right:auto}.hinweis a{color:inherit}.hinweis a:hover{color:#fff}
 .szenen{display:flex;gap:4px}
 .labor button{border:0;background:none;color:#fff;min-height:44px;padding:0 16px;border-radius:999px;font-weight:500}
 .labor button:hover{background:#24372F}.labor button[aria-pressed=true]{background:#2E453B}

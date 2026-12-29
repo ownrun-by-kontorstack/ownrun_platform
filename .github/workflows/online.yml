@@ -1,0 +1,93 @@
+name: Online bringen
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mail-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+
+  online:
+    # Nur main darf nach Azure. Azure lässt andere Branches auch von sich aus nicht rein.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: mail-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: online
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+
+      - name: Bei Azure anmelden, ohne Passwort
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Azure einrichten
+        id: azure
+        env:
+          DOMAIN: ${{ vars.OWNRUN_DOMAIN }}
+        run: |
+          az deployment group create --resource-group rg-ownrun --name ownrun --template-file infra/main.bicep \
+            --parameters domain="$DOMAIN" --output none
+          echo "name=$(az deployment group show --resource-group rg-ownrun --name ownrun --query properties.outputs.name.value --output tsv)" >> "$GITHUB_OUTPUT"
+          echo "url=https://$(az deployment group show --resource-group rg-ownrun --name ownrun --query properties.outputs.adresse.value --output tsv)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload-Schlüssel frisch holen, er wird nirgends abgelegt
+        id: schluessel
+        env:
+          NAME: ${{ steps.azure.outputs.name }}
+        run: |
+          wert=$(az staticwebapp secrets list --resource-group rg-ownrun --name "$NAME" --query properties.apiKey --output tsv)
+          echo "::add-mask::$wert"
+          echo "wert=$wert" >> "$GITHUB_OUTPUT"
+
+      - name: Hochladen
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ steps.schluessel.outputs.wert }}
+          action: upload
+          app_location: prototyp
+          skip_app_build: true
+          skip_api_build: true
+
+      - name: Warten, bis genau diese Version online ist
+        env:
+          URL: ${{ steps.azure.outputs.url }}
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "$URL/prototyp.js" | cmp -s - prototyp/prototyp.js; then echo "Online nach $((i * 5 - 5)) Sekunden"; exit 0; fi
+            sleep 5
+          done
+          echo "::error::Die neue Version ist nach 150 Sekunden nicht unter $URL zu sehen"; exit 1
+
+      - name: Mail-Test gegen die echte Adresse
+        env:
+          URL: ${{ steps.azure.outputs.url }}
+        run: |
+          npm test
+          echo "Ownrun läuft: $URL" >> "$GITHUB_STEP_SUMMARY"
