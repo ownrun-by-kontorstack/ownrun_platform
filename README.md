@@ -10,7 +10,7 @@ Ownrun ist in der Entwicklung. Der erste Code folgt hier.
 
 ## Lizenz
 
-Ownrun steht unter der [GNU Affero General Public License 3.0](LICENSE) (AGPL-3.0). Kurz gesagt: Du darfst den Code nutzen, ändern und weitergeben. Bietest du eine geänderte Version als Dienst an, musst du deine Änderungen ebenfalls offenlegen. Verbindlich ist der Lizenztext.
+Ownrun steht unter der [Apache License 2.0](LICENSE). Kurz gesagt: Du darfst den Code nutzen, ändern, weitergeben und auch kommerziell einsetzen, solange du die Lizenz und die Hinweise auf die Urheber beilegst. Verbindlich ist der Lizenztext.
 
 ---
 
