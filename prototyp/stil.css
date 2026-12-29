@@ -1,0 +1,184 @@
+/* Farben und Schrift stammen von ownrun.org. Nur --warn ist neu: die Website kennt keinen Zustand "braucht dich". */
+@font-face{font-family:Figtree;font-weight:400;font-display:swap;src:url(fonts/figtree-400.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:500;font-display:swap;src:url(fonts/figtree-500.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:600;font-display:swap;src:url(fonts/figtree-600.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:700;font-display:swap;src:url(fonts/figtree-700.woff2) format('woff2')}
+:root{--gruen:#0A7A4B;--tief:#075C38;--tinte:#10201A;--text:#3B4A44;--leise:#4A5A53;--aus:#66756E;--linie:#D5DFDA;--hauch:#E3F2EA;--grund:#F1F6F3;--hell:#3DDC97;--warn:#A8480B;--warnhauch:#FCEFE4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;background:var(--grund);color:var(--tinte);font:17px/1.5 Figtree,'Helvetica Neue',Arial,sans-serif;display:grid;grid-template-rows:minmax(0,1fr) auto}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+a{color:var(--gruen);text-underline-offset:4px}a:hover{color:var(--tief)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gruen);outline-offset:3px}
+main:focus,h1:focus,h2:focus{outline:none}
+
+/* Rahmen */
+.huelle{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:0}
+.seite{display:flex;flex-direction:column;padding:26px 16px 20px;gap:30px}
+.logo{display:flex;align-items:center;min-height:44px;padding-left:12px}
+#menue{display:flex;flex-direction:column;gap:4px;flex:1}
+#menue a{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 14px;border-radius:999px;color:var(--text);text-decoration:none;font-weight:500}
+#menue a:hover{background:#E6EEEA}
+#menue a[aria-current]{background:#fff;color:var(--tinte);font-weight:600}
+#menue svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;flex:none}
+#menue a[aria-current] svg{color:var(--gruen)}
+#menue .unten{margin-top:auto}
+main{background:#fff;border-radius:32px 0 0 0;overflow-y:auto;padding:clamp(24px,4.4vw,60px) clamp(20px,5vw,72px) 72px}
+main>div{max-width:1040px}
+.ohne{grid-template-columns:minmax(0,1fr)}.ohne .seite{display:none}.ohne main{border-radius:0}
+
+/* Schrift */
+h1{font-size:clamp(38px,5vw,64px);line-height:1;font-weight:700;letter-spacing:-.035em;text-wrap:balance}
+h2{font-size:22px;line-height:1.25;font-weight:600;letter-spacing:-.01em}
+.unter{color:var(--text);font-size:19px;margin-top:14px;max-width:36em;text-wrap:pretty}
+.kopf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:20px 32px}
+.leise{color:var(--leise)}
+.zurueck{display:inline-flex;align-items:center;min-height:44px;margin:-14px 0 14px;color:var(--leise);text-decoration:none;font-weight:500}
+
+/* Knöpfe */
+.k{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;border:2px solid transparent;font-weight:600;text-decoration:none;text-align:center;background:none;line-height:1.2}
+.gross{min-height:56px;padding:0 32px;font-size:18px}
+.haupt{background:var(--gruen);color:#fff}.haupt:hover{background:var(--tief);color:#fff}
+.neben{border-color:var(--gruen);color:var(--gruen)}.neben:hover{background:var(--hauch);color:var(--tief)}
+.text{color:var(--gruen);padding:0 10px;text-decoration:underline;text-underline-offset:4px}.text:hover{color:var(--tief)}
+.reihe{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+
+/* Der Schalter: Maße aus dem Logo */
+.sw{--c:var(--aus);position:relative;display:block;width:66px;aspect-ratio:236/144;padding:0;border:0;border-radius:999px;background:var(--c);transition:background-color .28s;flex:none}
+.sw::before{content:'';position:absolute;inset:-4px}
+.sw i{position:absolute;top:14.24%;left:8.69%;width:43.64%;height:71.53%;border-radius:50%;background:#fff;transition:left .28s cubic-bezier(.3,.7,.2,1)}
+.sw i::after{content:'';position:absolute;inset:19%;border-radius:50%;background:var(--c);transition:background-color .28s}
+.sw[aria-checked=true]{--c:var(--gruen)}.sw[aria-checked=true] i{left:47.67%}
+.riese{width:100%}
+
+/* Was wartet */
+.warten{margin-top:36px;display:grid;gap:12px}
+.zettel{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 28px;padding:22px 26px;border-radius:28px;background:var(--hauch)}
+.zettel>div:first-child{flex:1 1 320px}
+.zettel p{color:var(--text);margin-top:4px}
+.zettel.rot{background:var(--warnhauch)}
+.zettel.rot h2::before{content:'';display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--warn);margin-right:10px}
+
+.leerbild{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:48px 64px;align-items:center;min-height:62vh}
+
+/* App-Liste */
+.liste{margin-top:40px;border-top:1px solid var(--linie)}
+.liste li{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:8px 24px;align-items:center;border-bottom:1px solid var(--linie);padding:0 6px 0 0}
+.liste .name{display:flex;align-items:center;gap:16px;padding:18px 0;color:inherit;text-decoration:none}
+.liste .name strong{display:block;font-size:19px;font-weight:600}
+.liste .name:hover strong{text-decoration:underline;text-underline-offset:4px}
+.liste small{font-size:16px;color:var(--leise);overflow-wrap:anywhere}
+.bild{width:48px;height:48px;border-radius:16px;background:var(--hauch);color:var(--tief);display:grid;place-items:center;font-weight:700;font-size:20px;flex:none}
+.zustand{display:flex;align-items:center;gap:14px}
+.zustand b{font-weight:600;min-width:52px;text-align:right;color:var(--gruen)}
+.zustand b.off{color:var(--leise)}
+
+/* App-Seite: links Fragen, rechts der Schalter */
+.zwei{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,1fr);gap:clamp(28px,4vw,64px);margin-top:36px;align-items:start}
+.tafel{position:sticky;top:0;display:grid;gap:18px}
+.tafel .stand{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--linie);padding-bottom:14px}
+.tafel .stand strong{font-size:22px;font-weight:600;color:var(--gruen)}.tafel .stand strong.off{color:var(--leise)}
+.fragen{border-top:1px solid var(--linie)}
+.fragen>li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 20px;padding:16px 0;border-bottom:1px solid var(--linie)}
+.fragen .f{color:var(--leise)}
+.fragen .a{font-size:19px;font-weight:600;overflow-wrap:anywhere}
+.fragen .z{color:var(--leise);font-size:16px}
+.hilfe{margin-top:26px}
+
+/* Einschalten, Schritt für Schritt */
+.weg{max-width:680px!important;margin:0 auto}
+.weg .oben{display:flex;justify-content:space-between;align-items:center;margin-bottom:clamp(24px,5vh,56px);color:var(--leise)}
+.wahl{display:grid;gap:12px;margin:32px 0}
+.karte{display:flex;align-items:center;gap:18px;width:100%;text-align:left;padding:18px 24px;border-radius:28px;border:2px solid var(--linie);background:#fff;cursor:pointer}
+.karte:hover{border-color:var(--gruen)}
+.karte strong{display:block;font-weight:600;font-size:19px}.karte span{color:var(--leise)}
+.karte input{appearance:none;width:26px;height:26px;margin:0;border-radius:50%;border:2px solid var(--aus);flex:none;background:#fff}
+.karte input:checked{border:8px solid var(--gruen)}
+.karte:has(input:checked){border-color:var(--gruen);background:var(--hauch)}
+.karte:has(input:focus-visible){outline:3px solid var(--gruen);outline-offset:3px}.karte input:focus-visible{outline:none}
+.satz{background:var(--hauch);border-radius:28px;padding:28px;margin:32px 0;display:grid;gap:20px;justify-items:start}
+.satz q{font-size:clamp(22px,3vw,28px);line-height:1.25;font-weight:600;quotes:"„" "“"}
+.start{display:grid;gap:26px;margin-top:32px}
+.start .riese{max-width:460px}
+.punkte{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px;max-width:660px;color:var(--text)}
+.punkte[hidden]{display:none}
+.punkte li{display:flex;align-items:center;gap:10px}
+.punkte li::before{content:'';width:13px;height:13px;border-radius:50%;border:2px solid var(--aus);flex:none;transition:background-color .25s,border-color .25s}
+.punkte li.da::before{background:var(--gruen);border-color:var(--gruen)}
+
+/* Eingaben */
+label.feld{display:grid;gap:8px;font-weight:600}
+.feld input,.an input{min-height:52px;padding:0 20px;border-radius:999px;border:2px solid var(--aus);background:#fff;width:100%;font-weight:400}
+.feld input:focus,.an input:focus{border-color:var(--gruen);outline:none;box-shadow:0 0 0 3px var(--hauch)}
+.mit{display:flex;align-items:center;gap:10px}.mit span{white-space:nowrap;font-weight:500;color:var(--text)}
+.an{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px;align-items:end}
+.an label{flex:1 1 280px;display:grid;gap:8px;font-weight:600}
+.leute{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.leute label{display:flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--linie);cursor:pointer;font-weight:500}
+.leute input{position:absolute;opacity:0;width:1px;height:1px}
+.leute label:has(:checked){background:var(--gruen);border-color:var(--gruen);color:#fff}
+.leute label:has(:focus-visible){outline:3px solid var(--gruen);outline-offset:3px}
+
+/* Kosten */
+.balken{height:22px;border-radius:999px;background:var(--grund);overflow:hidden;margin-top:8px}
+.balken i{display:block;height:100%;border-radius:999px;background:var(--gruen)}
+.betrag{font-size:22px;font-weight:600}
+
+/* Fenster mit genau einer Frage */
+dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100% - 32px);border:0;border-radius:36px;padding:34px;color:inherit;overflow-y:auto}
+dialog::backdrop{background:rgba(16,32,26,.55)}
+dialog h2{font-size:clamp(26px,3.4vw,32px);line-height:1.1;font-weight:700;letter-spacing:-.025em}
+dialog>p,dialog form>p{color:var(--text);margin-top:12px}
+dialog .wahl{margin:24px 0}
+dialog .reihe{margin-top:24px}
+dialog .satz{margin:22px 0 0;padding:22px;font-size:16px}
+
+/* Meldung mit Rückgängig */
+#meldung{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:5;width:max-content;max-width:calc(100vw - 32px)}
+#meldung div{display:flex;align-items:center;gap:8px;background:var(--tinte);color:#fff;border-radius:28px;padding:8px 12px 8px 24px;min-height:56px}
+#meldung button{flex:none;border:0;background:none;color:var(--hell);font-weight:600;min-height:44px;padding:0 12px;text-decoration:underline;text-underline-offset:4px}
+#meldung :focus-visible{outline-color:var(--hell)}
+
+/* Leiste des Prototyps, gehört nicht zum Produkt */
+.labor{background:var(--tinte);color:#fff;font-size:15px;position:relative;z-index:4}
+.leiste{display:flex;align-items:center;gap:8px 20px;padding:8px 24px;min-height:60px}
+.hinweis{color:#B9C8C1;margin-right:auto}
+.szenen{display:flex;gap:4px}
+.labor button{border:0;background:none;color:#fff;min-height:44px;padding:0 16px;border-radius:999px;font-weight:500}
+.labor button:hover{background:#24372F}.labor button[aria-pressed=true]{background:#2E453B}
+.labor #testknopf{background:var(--hell);color:var(--tinte);font-weight:600}
+.labor :focus-visible{outline-color:var(--hell)}
+.testfeld{max-height:56vh;overflow-y:auto;padding:28px 24px 12px;border-bottom:1px solid #2E453B}
+.testfeld h2{margin-bottom:4px}.testfeld p{color:#C9D6CF;max-width:62em}
+.testfeld table{width:100%;border-collapse:collapse;margin-top:16px}
+.testfeld th{text-align:left;font-weight:500;color:#B9C8C1;padding:8px 20px 8px 0;vertical-align:bottom}
+.testfeld td{border-top:1px solid #2E453B;padding:11px 20px 11px 0;vertical-align:top}
+.testfeld td:first-child{font-weight:600}.testfeld .mail td{color:var(--hell)}
+.testfeld td:nth-child(2),.testfeld td:nth-child(3){font-variant-numeric:tabular-nums;font-size:18px;font-weight:600}
+
+@media(max-width:860px){
+  .huelle{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  .seite{display:contents}
+  .logo{padding:8px 20px}
+  main{border-radius:28px 28px 0 0;order:2}
+  #menue{order:3;flex-direction:row;justify-content:space-around;gap:0;padding:6px 8px;border-top:1px solid var(--linie);background:#fff}
+  #menue a{flex:1;flex-direction:column;justify-content:center;gap:2px;font-size:14px;padding:4px 2px;min-height:56px}
+  #menue a[aria-current]{background:none;color:var(--gruen)}#menue .unten{margin:0}
+  .ohne{grid-template-rows:minmax(0,1fr)}
+  .zwei{grid-template-columns:minmax(0,1fr)}.tafel{position:static;order:-1}.tafel .riese{max-width:300px}
+  .leiste{padding:6px 12px;gap:4px}.hinweis{display:none}.szenen{margin-right:auto}.labor button{padding:0 11px;white-space:nowrap}
+  #meldung{bottom:136px}
+}
+@media(max-width:600px){
+  .liste li{grid-template-columns:minmax(0,1fr) auto}.liste .mitte{display:none}
+  .liste.voll .mitte{display:block;grid-column:1/-1;padding-bottom:14px}
+  .zustand b{display:none}.leerbild{min-height:0;gap:36px}.labor button{font-size:14px;padding:0 9px}
+  .punkte{grid-template-columns:repeat(2,minmax(0,1fr))}
+  dialog{padding:26px 22px;border-radius:28px}
+  .zettel{padding:20px}
+  .testfeld thead{display:none}.testfeld tr{display:grid;padding:10px 0;border-top:1px solid #2E453B}
+  .testfeld td{border:0;padding:2px 0;font-size:15px!important}.testfeld td[data-l]::before{content:attr(data-l) ': ';color:#B9C8C1;font-weight:400}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

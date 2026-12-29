@@ -6,7 +6,7 @@ Ownrun bringt Software, die mit KI gebaut wurde, sicher online und hält sie am 
 
 ## Stand
 
-Ownrun ist in der Entwicklung. Der erste Code folgt hier.
+Ownrun ist in der Entwicklung. Der erste Code folgt hier. So soll sich Ownrun bedienen lassen: [UI/UX-Konzept](docs/ux-konzept.md) mit klickbarem [Prototyp](prototyp/index.html).
 
 ## Lizenz
 
