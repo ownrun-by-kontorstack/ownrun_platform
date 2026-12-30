@@ -1,6 +1,6 @@
 # Ownrun
 
-Ownrun bringt Apps, die mit KI gebaut wurden, online und hält sie am Laufen. Warum: [VISION.md](VISION.md). Wie es sich bedient: [docs/ux-konzept.md](docs/ux-konzept.md).
+Ownrun bringt Apps, die mit KI gebaut wurden, online und hält sie am Laufen. Warum: [VISION.md](VISION.md). Wie es sich bedient: [docs/ux-konzept.md](docs/ux-konzept.md). Wie es gebaut ist und warum: [docs/entscheidungen.md](docs/entscheidungen.md).
 
 ## Regeln
 
@@ -10,4 +10,4 @@ Ownrun bringt Apps, die mit KI gebaut wurden, online und hält sie am Laufen. Wa
 - Texte in der Oberfläche sind deutsch, per Du und ohne Fachwörter.
 - Das Repo ist öffentlich. Keine Kundennamen, keine internen Sicherheitsdetails, keine Zugangsdaten.
 - **Nach Azure geht es nur über einen Merge nach `main`.** Lege dort nie etwas von Hand an und frage nicht nach Azure-Zugangsdaten. Wie es läuft: [infra/README.md](infra/README.md).
-- Vor jedem Commit muss `npm test` grün sein. Kommt eine Aufgabe für Nutzer dazu, kommt sie auch in `tests/mail-test.mjs`.
+- Vor jedem Commit muss `npm test` grün sein. Kommt eine Aufgabe für Nutzer dazu, kommt sie auch in `tests/mail-test.mjs` (Prototyp) oder `tests/durchstich.mjs` (Ownrun selbst).
