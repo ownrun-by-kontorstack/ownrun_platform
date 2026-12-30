@@ -65,7 +65,9 @@ try {
 
   // 4. Online stellen im eigenen Azure
   await s.getByRole('link', { name: 'Online stellen' }).click();
-  await s.getByText('Mein Azure').waitFor(); await bild('4-online-stellen'); await klick('Online stellen');
+  // Zwei Abos heißen gleich: Man muss sie unterscheiden können, und ohne Wahl geht nichts online.
+  await s.getByText('Kennung beginnt mit abo-2').waitFor(); assert.ok(await s.getByRole('button', { name: 'Online stellen' }).isDisabled());
+  await s.getByText('Kennung beginnt mit abo-1').click(); await bild('4-online-stellen'); await klick('Online stellen');
   await s.getByText('CRM läuft.').waitFor(DAUERT); await bild('4-laeuft');
   const adresse = await s.getByRole('link', { name: 'App öffnen' }).getAttribute('href');
   assert.equal((await fetch(adresse + '/api/firmen')).status, 401, 'Die App ist ohne Login offen');

@@ -24,7 +24,9 @@ export async function abos() {
     try { return (await arm('GET', '/subscriptions?api-version=2022-12-01', null, m.tenantId, m.tenantId === heimat())).value.filter(a => a.state === 'Enabled').map(a => ({ abo: a.subscriptionId, name: a.displayName, mandant: m.tenantId, firma: m.displayName })); } catch { return []; }
   }));
   const da = new Map(); for (const a of listen.flat()) if (!da.has(a.abo)) da.set(a.abo, a);
-  return [...da.values()];
+  // Heißen zwei gleich, hilft nur der Anfang ihrer Kennung. Den zeigt auch Azure an.
+  const alle = [...da.values()];
+  return alle.map(a => ({ ...a, zusatz: alle.some(b => b !== a && b.name === a.name) ? `Kennung beginnt mit ${a.abo.slice(0, 8)}` : '' }));
 }
 
 const ANBIETER = ['Microsoft.App', 'Microsoft.Storage'];

@@ -26,7 +26,7 @@ export function azureAttrappe(port, ordner, erlaubt) {
     if (!anfrage.headers.authorization) return gib(401, { error: { code: 'AuthenticationFailed' } });
     protokoll.push(`${m} ${p}`);
     if (p === '/tenants') return gib(200, { value: [{ tenantId: 'lokal', displayName: 'Probe GmbH' }] });
-    if (p === '/subscriptions') return gib(200, { value: [{ subscriptionId: 'abo-1', displayName: 'Mein Azure', state: 'Enabled' }] });
+    if (p === '/subscriptions') return gib(200, { value: ['abo-1', 'abo-2'].map(subscriptionId => ({ subscriptionId, displayName: 'Mein Azure', state: 'Enabled' })) });
     let x;
     if ((x = /^\/subscriptions\/[^/]+\/providers\/([\w.]+)(\/register)?$/.exec(p))) { if (x[2]) dienste[x[1]] = 'Registered'; return gib(200, { registrationState: dienste[x[1]] || 'NotRegistered' }); }
     if ((x = /^\/subscriptions\/[^/]+\/resourcegroups\/([^/]+)$/.exec(p))) { gruppen[x[1]] = b; return gib(201, {}); }

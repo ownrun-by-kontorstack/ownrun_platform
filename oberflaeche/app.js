@@ -197,7 +197,7 @@ async function online(id) {
   if (!verbunden) {
     try { liste = await abos(); } catch (e) { console.error(e); }
     if (ich !== seite) return;
-    $('#abos').innerHTML = liste.length ? `<div class="wahl">${liste.map((x, i) => `<label class="karte"><input type="radio" name="abo" value="${i}"${liste.length === 1 ? ' checked' : ''}><span><strong>${t(x.name)}</strong>${t(x.firma || '')}</span></label>`).join('')}</div>`
+    $('#abos').innerHTML = liste.length ? `<div class="wahl">${liste.map((x, i) => `<label class="karte"><input type="radio" name="abo" value="${i}"${liste.length === 1 ? ' checked' : ''}><span><strong>${t(x.name)}</strong>${t([x.firma, x.zusatz].filter(Boolean).join(' · '))}</span></label>`).join('')}</div>`
       : '<p class="fehlertext">Zu deinem Konto gehört noch kein Azure. Lege eins an oder melde dich mit einem anderen Konto an.</p><div class="reihe"><a class="k neben" href="https://azure.microsoft.com/de-de/free/" target="_blank" rel="noopener">Azure anlegen</a><button class="k text" data-wechseln>Anderes Konto</button></div>';
     const pruef = () => { $('#los').disabled = !$('[name=abo]:checked'); };
     $$('[name=abo]').forEach(r => { r.onchange = pruef; }); pruef();
