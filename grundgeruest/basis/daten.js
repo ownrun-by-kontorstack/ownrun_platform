@@ -173,7 +173,8 @@ export async function oeffne(app, env = process.env) {
 
   // Das bekommt der Code der App in die Hand.
   const werkzeug = q => ({
-    frage: q,
+    // Nur lesen: Als Unterabfrage lässt die Datenbank nichts anderes zu.
+    frage: (sql, werte) => q(`SELECT * FROM (${String(sql).trim().replace(/;$/, '')}\n) AS abfrage`, werte),
     liste: (s, wo) => { sammlung(s); return liste(q, s, wo); },
     hole: (s, id) => { sammlung(s); return hole(q, s, id); },
     anlegen: (s, werte) => { sammlung(s); return speichere(q, s, werte); },

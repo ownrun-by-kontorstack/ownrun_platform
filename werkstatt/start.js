@@ -1,13 +1,15 @@
 // Startet eine gebaute App zum Ausprobieren. Ihr Code gilt als fremd:
 // eigener Nutzer ohne Rechte, leere Umgebung, keine weiteren Programme.
 import { spawn } from 'node:child_process';
-import { chown, mkdir, writeFile } from 'node:fs/promises';
+import { chmod, chown, mkdir, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import { dirname, join } from 'node:path';
 
 const PGLITE = import.meta.resolve('@electric-sql/pglite');
 const ROOT = process.getuid?.() === 0;
 export const FREMD = 10001, SCHAUER = 10002;
+/** Ein frischer Ordner gehört nur seinem Anleger. Der Nutzer ohne Rechte muss hindurch, auflisten darf er ihn nicht. */
+export const betretbar = ordner => ROOT ? chmod(ordner, 0o711) : null;
 export const alsNutzer = uid => ROOT ? { uid, gid: uid } : {};
 
 export async function lege(ordner, dateien) {

@@ -5,7 +5,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { createSdkMcpServer, query, tool } from '@anthropic-ai/claude-agent-sdk';
 import { pruefe } from './pruefen.js';
-import { lege } from './start.js';
+import { betretbar, lege } from './start.js';
 
 const WERKZEUGE = ['Read', 'Write', 'Edit', 'Glob', 'Grep'];
 const ANLEITUNG = `Du baust Web-Apps für Menschen ohne IT-Wissen. Ein Mensch hat Regel und Beispiel schon bestätigt. Setze genau das um.
@@ -77,7 +77,7 @@ export async function baue({ auftrag, ordner, server, schluessel, melde, ruf }) 
   let gruen = false;
   const probelauf = tool('probelauf', 'Startet die App mit den Beispieldaten und prüft alles, was vor dem Online-Stellen geprüft wird. Gibt zurück, was noch nicht stimmt.', {}, async () => {
     await melde('Probiert die App aus');
-    const probe = await mkdtemp(join(ordner, 'probe-'));
+    const probe = await mkdtemp(join(ordner, 'probe-')); await betretbar(probe);
     try {
       const punkte = await pruefe({ dateien: { ...await sammle(), ...basis }, vertrag, ordner: probe }), rot = punkte.filter(p => !p.ok);
       gruen = !rot.length;

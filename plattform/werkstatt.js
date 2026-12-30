@@ -24,6 +24,8 @@ export function werkstatt(env) {
   if (env.OWNRUN_ENTWICKLUNG !== '1') throw new Error('OWNRUN_WERKSTATT_JOB fehlt.');
   // Mit OWNRUN_BILD läuft auch lokal jeder Lauf im echten Container. So prüft die Pipeline das Bild, bevor es online geht.
   const bild = env.OWNRUN_BILD;
+  // Auf dem Mac erreicht ein Container den Rechner nur unter diesem Namen.
+  const vonDrinnen = bild && process.platform === 'darwin' ? env.OWNRUN_ADRESSE.replace(/localhost|127\.0\.0\.1/, 'host.docker.internal') : env.OWNRUN_ADRESSE;
   return async ({ art, schluessel }) => {
     const heim = await mkdtemp(join(tmpdir(), 'ownrun-lauf-'));
     const [programm, werte] = bild
@@ -31,7 +33,7 @@ export function werkstatt(env) {
       : [process.execPath, [fileURLToPath(new URL('../werkstatt/lauf.js', import.meta.url))]];
     const kind = spawn(programm, werte, {
       cwd: heim, stdio: ['ignore', 'inherit', 'inherit'],
-      env: { PATH: env.PATH, HOME: heim, TMPDIR: heim, OWNRUN_SERVER: env.OWNRUN_ADRESSE, OWNRUN_ART: art, OWNRUN_LAUF: schluessel, ...(env.PLAYWRIGHT_BROWSERS_PATH || env.HOME ? { PLAYWRIGHT_BROWSERS_PATH: env.PLAYWRIGHT_BROWSERS_PATH || join(env.HOME, process.platform === 'darwin' ? 'Library/Caches/ms-playwright' : '.cache/ms-playwright') } : {}) }
+      env: { PATH: env.PATH, HOME: heim, TMPDIR: heim, OWNRUN_SERVER: vonDrinnen, OWNRUN_ART: art, OWNRUN_LAUF: schluessel, ...(env.PLAYWRIGHT_BROWSERS_PATH || env.HOME ? { PLAYWRIGHT_BROWSERS_PATH: env.PLAYWRIGHT_BROWSERS_PATH || join(env.HOME, process.platform === 'darwin' ? 'Library/Caches/ms-playwright' : '.cache/ms-playwright') } : {}) }
     });
     const weg = () => kind.kill();
     process.once('exit', weg); kind.once('close', () => process.off('exit', weg));

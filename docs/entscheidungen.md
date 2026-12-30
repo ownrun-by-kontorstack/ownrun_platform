@@ -22,7 +22,7 @@ Gewünscht → Verstanden → Gebaut → Geprüft → Bestätigt → Online
 | Kosten beim Bauen | 15 € pro App und Monat, Hinweis ab 80 %. Vor jeder Anfrage wird der schlimmste Fall reserviert | Das Limit hält, auch bei gleichzeitigen Anfragen |
 | Kosten im Betrieb | Höchstens ein kleines Exemplar, dazu ein Budget mit Mail | Azure kennt keinen harten Kostenstopp. Die festen Größen begrenzen nach oben |
 | Azure des Kunden | Der Browser legt alles mit dem Konto des Menschen an, eine Ressourcengruppe pro App | Ownrun braucht und bekommt dort kein Recht |
-| Datenbank | PostgreSQL, eingebettet in die App (PGlite). Jede Änderung steht erst sicher in einer Datei im Azure des Kunden, dann gilt sie als gespeichert. Ownrun selbst nutzt dieselbe Ablage | Ein eigener Datenbank-Server kostet etwa 17 € im Monat, auch wenn niemand die App nutzt. Es gibt auch kein Passwort, das jemand verlieren kann |
+| Datenbank | PostgreSQL, eingebettet in die App (PGlite). Jede Änderung steht erst sicher in einer Datei im Azure des Kunden, dann gilt sie als gespeichert. Ownrun selbst nutzt dieselbe Ablage | Ein eigener Datenbank-Server kostet etwa 17 € im Monat, auch wenn niemand die App nutzt. Es gibt auch kein Passwort, das jemand verlieren kann. Dafür nimmt die Ablage nur an, was sie nach einem Neustart sicher wiederherstellen kann: Tabellen leeren, löschen oder Spalten umbenennen lehnt sie ab |
 | Ein Exemplar | Von jeder App läuft höchstens eins. Startet ein neues, nimmt das alte keine Änderungen mehr an | So kann nie ein altes Exemplar neuere Daten überschreiben |
 | Schlafen | Ownrun und die Apps schlafen ohne Besuch | Ohne Nutzung entstehen fast keine Kosten |
 | „Online“ | Gilt erst, wenn Ownrun unter der Adresse genau diese Version sieht | Azure meldet manchmal zu früh Erfolg |

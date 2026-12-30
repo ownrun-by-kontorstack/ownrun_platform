@@ -3,6 +3,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { betretbar } from './start.js';
 
 const { OWNRUN_SERVER: server, OWNRUN_LAUF: schluessel, OWNRUN_ART: art } = process.env;
 // Nichts davon soll an Programme weitergehen, die dieser Lauf startet.
@@ -21,7 +22,7 @@ async function ruf(pfad, werte, versuche = 3) {
   }
 }
 
-const ordner = await mkdtemp(join(tmpdir(), 'lauf-'));
+const ordner = await mkdtemp(join(tmpdir(), 'lauf-')); await betretbar(ordner);
 let status = 0;
 try {
   const auftrag = await ruf('/werkstatt/auftrag');
