@@ -311,7 +311,7 @@ export async function starte(env) {
       }
       if (pfad.startsWith('/werkstatt/')) return json(200, await werkstattWege(pfad, anfrage, traeger(anfrage), anfrage.method === 'POST' ? JSON.parse(await lies(anfrage, 4_000_000)) : {}));
       // Der Datenbank-Motor ist für alle gleich und öffentlich verfügbar.
-      if (pfad === '/motor/' + (await motor()).hash) return antwort.writeHead(200, { 'Content-Type': 'application/gzip' }).end((await motor()).paket);
+      if (pfad.startsWith('/motor/') && pfad.slice(7) === (await motor()).hash) return antwort.writeHead(200, { 'Content-Type': 'application/gzip' }).end((await motor()).paket);
       const pk = /^\/pakete\/([\w-]+)\/([0-9a-f]{64})$/.exec(pfad);
       if (pk) {
         const app = await db.eins('SELECT paket_hash FROM app WHERE id = $1', [pk[1]]), t = traeger(anfrage);
