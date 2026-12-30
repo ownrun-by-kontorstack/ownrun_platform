@@ -61,7 +61,8 @@ jobs:
           echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           for b in werkstatt server; do
             docker tag "ownrun-$b" "$BILDER/ownrun-$b:$GITHUB_SHA"
-            docker push --quiet "$BILDER/ownrun-$b:$GITHUB_SHA"
+            # Ein ganz neues Paket lehnt GitHub beim ersten Mal ab, kurz danach geht es.
+            for i in 1 2 3 4 5; do docker push --quiet "$BILDER/ownrun-$b:$GITHUB_SHA" && break; [ "$i" = 5 ] && exit 1; sleep $((i * 10)); done
           done
           docker logout ghcr.io
           # Azure holt die Bilder ohne Anmeldung. Das geht nur, wenn sie öffentlich sind.
