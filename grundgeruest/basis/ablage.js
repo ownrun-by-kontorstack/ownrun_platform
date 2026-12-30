@@ -7,9 +7,12 @@
 // Jeder Start beginnt eine eigene Datei: 00000001.jsonl, 00000002.jsonl, … Die höchste Nummer hat das Sagen.
 // Läuft beim Wechsel der Version kurz noch das alte Exemplar, merkt es das und nimmt nichts mehr an.
 import { createHash } from 'node:crypto';
+import { constants as c } from 'node:fs';
 import { mkdir, open, readFile, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
+// Nur anlegen, nie überschreiben, nur anhängen. O_SYNC: Schreiben ist erst fertig, wenn es sicher liegt.
+const NEU = c.O_WRONLY | c.O_CREAT | c.O_EXCL | c.O_APPEND | c.O_SYNC;
 const DATEI = /^(\d{8})\.jsonl$/, BAU = /^\s*(CREATE|ALTER|DROP|GRANT|REVOKE)\b/i;
 const summe = t => createHash('sha256').update(t).digest('hex').slice(0, 16);
 const zeile = o => { const t = JSON.stringify(o); return summe(t) + ' ' + t + '\n'; };
@@ -72,7 +75,7 @@ export async function ablage({ ordner, PGlite, ruhe = 2500, neuesAbbild = 20_000
   await mkdir(ordner, { recursive: true });
   // Zuerst anmelden, dann warten, dann lesen: So ist alles sichtbar, was ein altes Exemplar noch bestätigt hat.
   let nr, datei;
-  for (nr = ((await nummern(ordner)).at(-1) ?? 0) + 1; ; nr++) try { datei = await open(pfad(ordner, nr), 'ax'); break; } catch (e) { if (e.code !== 'EEXIST') throw e; }
+  for (nr = ((await nummern(ordner)).at(-1) ?? 0) + 1; ; nr++) try { datei = await open(pfad(ordner, nr), NEU); break; } catch (e) { if (e.code !== 'EEXIST') throw e; }
   try { return await uebernimm({ ordner, PGlite, ruhe, neuesAbbild, hoechstensDateien, nr, datei }); } catch (e) { await datei.close().catch(() => {}); throw e; }
 }
 
@@ -105,7 +108,6 @@ async function uebernimm({ ordner, PGlite, ruhe, neuesAbbild, hoechstensDateien,
     if (kaputt) throw kaputt;
     try {
       await datei.appendFile(eintraege.map(zeile).join(''));
-      await datei.sync();
       if (await abgeloest()) throw new Abgeloest();
     } catch (e) {
       kaputt = e;

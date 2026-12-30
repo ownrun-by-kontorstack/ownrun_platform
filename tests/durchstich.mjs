@@ -104,4 +104,4 @@ try {
   assert(antworten.some(t => /Nur Dateien im Arbeitsordner/.test(t)) && antworten.some(t => /Diese Datei steht fest/.test(t)) && !antworten.some(t => /localhost/.test(t)), 'Die Wache hat nicht gegriffen');
   assert.deepEqual(fehler, []);
   console.log('Durchstich bestanden: alle sechs Schritte.');
-} catch (e) { console.error(e, fehler, '\nSeite:', s.url(), (await s.textContent('body').catch(() => '')).slice(0, 1200)); await bild('fehler'); process.exitCode = 1; } finally { await browser.close(); await o.stopp(); process.exit(); }
+} catch (e) { console.error(e, fehler, '\nSeite:', s.url(), (await s.textContent('body').catch(() => '')).slice(0, 1200), '\nBericht:', JSON.stringify((await o.db.frage('SELECT status, fehler, bericht FROM aenderung ORDER BY erstellt DESC LIMIT 1').catch(() => []))[0])?.slice(0, 4000)); await bild('fehler'); process.exitCode = 1; } finally { await browser.close(); await o.stopp(); process.exit(); }

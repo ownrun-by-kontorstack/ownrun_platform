@@ -1,5 +1,6 @@
 // Datenbank der App. Felder kommen aus app/app.json. Es wird nur ergänzt, nie gelöscht:
 // Deshalb läuft auch eine ältere Version mit denselben Daten weiter.
+import { readFile } from 'node:fs/promises';
 import { ablage } from './ablage.js';
 
 const TYPEN = {
@@ -36,8 +37,11 @@ export function pruefeBeschreibung(app) {
 export async function verbinde(env) {
   if (!env.OWNRUN_DATEN) throw new Error('OWNRUN_DATEN fehlt: In welchem Ordner sollen die Daten liegen?');
   const { PGlite } = await import(env.OWNRUN_PGLITE || '@electric-sql/pglite');
-  if (env.OWNRUN_DATEN !== 'ausprobieren') return ablage({ ordner: env.OWNRUN_DATEN, PGlite });
-  const db = await PGlite.create();
+  // Mit einer fertig eingerichteten Vorlage startet die Datenbank schneller und sparsamer.
+  const vorlage = env.OWNRUN_VORLAGE && { loadDataDir: new Blob([await readFile(env.OWNRUN_VORLAGE)], { type: 'application/x-gzip' }) };
+  const create = () => PGlite.create(vorlage || {});
+  if (env.OWNRUN_DATEN !== 'ausprobieren') return ablage({ ordner: env.OWNRUN_DATEN, PGlite: { create } });
+  const db = await create();
   return { zusammen: fn => db.transaction(t => fn(async (sql, werte = []) => (await t.query(sql, werte)).rows)), schliesse: () => db.close() };
 }
 

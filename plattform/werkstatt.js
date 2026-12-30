@@ -31,7 +31,7 @@ export function werkstatt(env) {
       : [process.execPath, [fileURLToPath(new URL('../werkstatt/lauf.js', import.meta.url))]];
     const kind = spawn(programm, werte, {
       cwd: heim, stdio: ['ignore', 'inherit', 'inherit'],
-      env: { PATH: env.PATH, HOME: heim, TMPDIR: heim, OWNRUN_SERVER: env.OWNRUN_ADRESSE, OWNRUN_ART: art, OWNRUN_LAUF: schluessel, ...(env.PLAYWRIGHT_BROWSERS_PATH || env.HOME ? { PLAYWRIGHT_BROWSERS_PATH: env.PLAYWRIGHT_BROWSERS_PATH || join(env.HOME, 'Library/Caches/ms-playwright') } : {}) }
+      env: { PATH: env.PATH, HOME: heim, TMPDIR: heim, OWNRUN_SERVER: env.OWNRUN_ADRESSE, OWNRUN_ART: art, OWNRUN_LAUF: schluessel, ...(env.PLAYWRIGHT_BROWSERS_PATH || env.HOME ? { PLAYWRIGHT_BROWSERS_PATH: env.PLAYWRIGHT_BROWSERS_PATH || join(env.HOME, process.platform === 'darwin' ? 'Library/Caches/ms-playwright' : '.cache/ms-playwright') } : {}) }
     });
     const weg = () => kind.kill();
     process.once('exit', weg); kind.once('close', () => process.off('exit', weg));

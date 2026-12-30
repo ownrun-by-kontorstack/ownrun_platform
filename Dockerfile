@@ -5,6 +5,8 @@ WORKDIR /ownrun
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 COPY grundgeruest ./grundgeruest
+RUN node grundgeruest/vorlage.js /ownrun/vorlage.tgz
+ENV OWNRUN_VORLAGE=/ownrun/vorlage.tgz
 
 FROM basis AS werkstatt
 ENV PLAYWRIGHT_BROWSERS_PATH=/browser
@@ -17,5 +19,5 @@ FROM basis AS server
 RUN rm -rf node_modules/@anthropic-ai/claude-agent-sdk* node_modules/playwright*
 COPY plattform ./plattform
 USER node
-# --liftoff-only halbiert den Speicherbedarf der Datenbank.
-CMD ["node", "--liftoff-only", "plattform/server.js"]
+# Die Schalter halten den Speicherbedarf klein, siehe plattform/lieferung.js.
+CMD ["node", "--liftoff-only", "--max-semi-space-size=8", "--max-old-space-size=400", "plattform/server.js"]

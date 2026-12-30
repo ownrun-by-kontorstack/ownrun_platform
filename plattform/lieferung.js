@@ -29,10 +29,12 @@ const { createHash } = require('node:crypto'), fs = require('node:fs'), { gunzip
   const [app, motor] = await Promise.all([hole(e.OWNRUN_VERSION, e.OWNRUN_PAKET, { authorization: 'Bearer ' + e.OWNRUN_PAKET_SCHLUESSEL }), hole(e.OWNRUN_MOTOR, e.OWNRUN_MOTOR_ADRESSE)]);
   delete e.OWNRUN_PAKET_SCHLUESSEL;
   lege('app', app, 'utf8'); lege('motor', motor, 'base64');
-  e.OWNRUN_PGLITE = 'file://' + join(ziel, 'motor/index.js');
+  e.OWNRUN_PGLITE = 'file://' + join(ziel, 'motor/index.js'); e.OWNRUN_VORLAGE = join(ziel, 'motor/vorlage.tgz');
   await import('file://' + join(ziel, 'app/basis/start.js'));
 })().catch(x => { console.error(x); process.exit(1); });`.trim();
 
+// Hält den Speicherbedarf klein, damit der kleinste sinnvolle Container reicht.
+export const SPARSAM = ['--liftoff-only', '--max-semi-space-size=8', '--max-old-space-size=400'];
 const EINHAENGEN = 'dir_mode=0777,file_mode=0777,uid=1000,gid=1000,nobrl,cache=none';
 export const kurzname = t => t.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/^[^a-z]+/, '').slice(0, 18).replace(/-+$/, '') || 'app';
 
@@ -67,7 +69,7 @@ export function plan({ app, version, nr, paketSchluessel, jwk, server, oberflaec
       },
       template: {
         containers: [{
-          name: 'app', image: BILD, command: ['node', '--liftoff-only', '-e', STARTER], resources: { cpu: 0.5, memory: '1Gi' },
+          name: 'app', image: BILD, command: ['node', ...SPARSAM, '-e', STARTER], resources: { cpu: 0.5, memory: '1Gi' },
           env: Object.entries({
             PORT: '8080', NODE_ENV: 'production', OWNRUN_VERSION: version, OWNRUN_APP: app.id, OWNRUN_ANMELDUNG: oberflaeche, OWNRUN_PRUEFSCHLUESSEL: jwk, OWNRUN_PAKET: `${server}/pakete/${app.id}/`,
             OWNRUN_MOTOR: motor, OWNRUN_MOTOR_ADRESSE: `${server}/motor/`, OWNRUN_DATEN: '/daten'

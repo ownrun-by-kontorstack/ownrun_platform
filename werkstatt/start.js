@@ -25,10 +25,11 @@ export async function starte({ ordner, datenordner, version = 'probe', login, uh
   if (datenordner) { await mkdir(datenordner, { recursive: true }); if (ROOT) await chown(datenordner, FREMD, FREMD); }
   const port = await freierPort();
   const schreiben = datenordner ? [`--allow-fs-write=${datenordner}`, `--allow-fs-write=${datenordner}/*`] : [];
-  const kind = spawn(process.execPath, ['--liftoff-only', '--permission', '--allow-fs-read=*', ...schreiben, '--disable-warning=SecurityWarning', join(ordner, 'basis/start.js')], {
+  const kind = spawn(process.execPath, ['--liftoff-only', '--max-semi-space-size=8', '--max-old-space-size=400', '--permission', '--allow-fs-read=*', ...schreiben, '--disable-warning=SecurityWarning', join(ordner, 'basis/start.js')], {
     cwd: ordner, stdio: ['ignore', 'pipe', 'pipe'], ...alsNutzer(FREMD),
     env: {
       PATH: process.env.PATH, HOME: '/nirgends', PORT: String(port), OWNRUN_HOST: '127.0.0.1', OWNRUN_DATEN: datenordner || 'ausprobieren', OWNRUN_PGLITE: PGLITE, OWNRUN_VERSION: version, OWNRUN_ANMELDUNG: 'vorschau',
+      ...(process.env.OWNRUN_VORLAGE && { OWNRUN_VORLAGE: process.env.OWNRUN_VORLAGE }),
       ...login
     }
   });
