@@ -33,7 +33,7 @@ Ohne Nutzung fast nichts, weit unter 1 € im Monat. Es gibt keinen Server und k
 | Sprachmodell | Nach Verbrauch, höchstens 15 € pro App und Monat |
 | Jede App | Läuft im Azure ihres Besitzers, meist 0 bis 4 € im Monat, höchstens rund 35 € |
 
-Ownrun hat ein eigenes Azure-Abo, auch für das Sprachmodell. So stehen seine Kosten auf einer eigenen Rechnung. Ab 15 € und ab 30 € im Monat kommt eine Mail an die Besitzer des Abos.
+Ownrun hat ein eigenes Azure-Abo, auch für das Sprachmodell. So stehen seine Kosten auf einer eigenen Rechnung. Darf ein neues Abo Claude in Azure noch nicht nutzen, geht es mit einem eigenen Schlüssel von Anthropic (`OWNRUN_MODELL_SCHLUESSEL`). Diese Kosten stehen dann auf der Rechnung von Anthropic, dort gehört ein eigenes Limit hin. Ab 15 € und ab 30 € im Monat kommt eine Mail an die Besitzer des Abos.
 
 Der Preis dafür: Nach einer Pause dauert das erste Öffnen länger, weil Ownrun oder die App erst aufwacht.
 
@@ -42,7 +42,7 @@ Der Preis dafür: Nach einer Pause dauert das erste Öffnen länger, weil Ownrun
 Du brauchst ein eigenes Azure-Abo für Ownrun und darin die Rolle „Besitzer“.
 
 1. Die [Azure Cloud Shell](https://shell.azure.com) öffnen, „Bash“ wählen und `infra/einrichten.sh` ausführen. Die beiden Angaben dazu stehen oben im Skript.
-2. Die Werte, die es ausgibt, [bei GitHub eintragen](https://github.com/ownrun-by-kontorstack/ownrun_platform/settings/variables/actions): fünf Variablen und ein Secret.
+2. Die Werte, die es ausgibt, bei GitHub eintragen: vier [Secrets](https://github.com/ownrun-by-kontorstack/ownrun_platform/settings/secrets/actions) und eine [Variable](https://github.com/ownrun-by-kontorstack/ownrun_platform/settings/variables/actions).
 3. Nach `main` mergen. Die Adresse steht danach in der Zusammenfassung des Laufs.
 4. Meldet der erste Lauf, dass ein Bild nicht öffentlich ist: den Link in der Meldung öffnen, unter „Change visibility“ auf „Public“ stellen und den Lauf neu starten. Das ist nur einmal nötig.
 

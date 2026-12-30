@@ -25,16 +25,6 @@ for i in id-ownrun-github id-ownrun-server; do az identity create --resource-gro
 az identity federated-credential create --resource-group "$ZUGANG" --identity-name id-ownrun-github --name github-main \
   --issuer https://token.actions.githubusercontent.com --subject "$AUSWEIS" --audiences api://AzureADTokenExchange --output none
 
-# Das Sprachmodell. Es kostet nur, was es arbeitet. Schlüssel sind abgeschaltet, rein kommt nur der Ausweis des Servers.
-KI="ownrun-ki-$(printf %s "$ABO" | { sha256sum 2>/dev/null || shasum -a 256; } | cut -c1-8)"
-if ! az cognitiveservices account show --resource-group "$ZUGANG" --name "$KI" --output none 2>/dev/null; then
-  az cognitiveservices account create --resource-group "$ZUGANG" --name "$KI" --location "$KI_ORT" --kind AIServices --sku S0 --custom-domain "$KI" --tags projekt=ownrun --yes --output none
-fi
-MODELL=$(az cognitiveservices account show --resource-group "$ZUGANG" --name "$KI" --query id -o tsv)
-az resource update --ids "$MODELL" --set properties.disableLocalAuth=true --output none
-az cognitiveservices account deployment create --resource-group "$ZUGANG" --name "$KI" --deployment-name "$KI_NAME" \
-  --model-format Anthropic --model-name "$KI_NAME" --model-version 2 --sku-name GlobalStandard --sku-capacity "${KI_MENGE:-200}" --output none
-
 # Mail an die Besitzer des Abos, bevor es teuer wird.
 az rest --method PUT --url "https://management.azure.com/subscriptions/$ABO/providers/Microsoft.Consumption/budgets/ownrun?api-version=2023-11-01" --output none --body "{\"properties\":{
   \"category\":\"Cost\",\"amount\":${BUDGET:-30},\"timeGrain\":\"Monthly\",\"timePeriod\":{\"startDate\":\"$(date -u +%Y-%m)-01T00:00:00Z\"},
@@ -60,7 +50,6 @@ gib id-ownrun-github "Contributor" "$ARBEIT"
 gib id-ownrun-github "Managed Identity Operator" "$AUSWEISE/id-ownrun-server"
 gib id-ownrun-server "Key Vault Crypto User" "$ARBEIT"
 gib id-ownrun-server "Ownrun Läufe starten" "$ARBEIT"
-gib id-ownrun-server "Ownrun Modell nutzen" "$MODELL"
 
 # Die Anmeldung muss die Adresse von Ownrun kennen. Dafür entsteht die leere Seite schon hier, die Pipeline füllt sie.
 az staticwebapp create --resource-group "$GRUPPE" --name ownrun-dashboard --location "$ORT" --sku Free --tags projekt=ownrun --output none
@@ -69,12 +58,36 @@ az ad app show --id "$ENTRA_APP" --query spa.redirectUris -o json | SEITE="$SEIT
 az rest --method PATCH --url "https://graph.microsoft.com/v1.0/applications(appId='$ENTRA_APP')" --headers Content-Type=application/json --body @/tmp/ownrun-spa.json --output none
 rm /tmp/ownrun-spa.json
 
+# Das Sprachmodell, zuletzt. Es kostet nur, was es arbeitet. Schlüssel sind abgeschaltet, rein kommt nur der Ausweis des Servers.
+# Neue Abos dürfen Claude in Azure oft noch nicht nutzen. Dann geht es mit einem eigenen Schlüssel von Anthropic, auch das auf eigener Rechnung.
+MENGE="${KI_MENGE:-200}"
+FREI=$(az cognitiveservices usage list --location "$KI_ORT" --query "max([?name.value=='AIServices.GlobalStandard.$KI_NAME' || name.value=='AIServices.GlobalStandard.$KI_NAME.Azure'].limit) || \`0\`" -o tsv | cut -d. -f1)
+MODELL=""
+if [ "${FREI:-0}" -ge "$MENGE" ]; then
+  KI="ownrun-ki-$(printf %s "$ABO" | { sha256sum 2>/dev/null || shasum -a 256; } | cut -c1-8)"
+  if ! az cognitiveservices account show --resource-group "$ZUGANG" --name "$KI" --output none 2>/dev/null; then
+    az cognitiveservices account create --resource-group "$ZUGANG" --name "$KI" --location "$KI_ORT" --kind AIServices --sku S0 --custom-domain "$KI" --tags projekt=ownrun --yes --output none
+  fi
+  MODELL=$(az cognitiveservices account show --resource-group "$ZUGANG" --name "$KI" --query id -o tsv)
+  az resource update --ids "$MODELL" --set properties.disableLocalAuth=true --output none
+  az cognitiveservices account deployment create --resource-group "$ZUGANG" --name "$KI" --deployment-name "$KI_NAME" \
+    --model-format Anthropic --model-name "$KI_NAME" --model-version 2 --sku-name GlobalStandard --sku-capacity "$MENGE" --output none
+  gib id-ownrun-server "Ownrun Modell nutzen" "$MODELL"
+fi
+
 echo
 echo "Fertig: $SEITE"
-echo "Trage diese Werte ein unter https://github.com/$REPO/settings/variables/actions"
+echo "Trage diese Werte als Secrets ein, weil Protokolle dieses Repos öffentlich sind: https://github.com/$REPO/settings/secrets/actions"
 echo "AZURE_CLIENT_ID        $(az identity show --resource-group "$ZUGANG" --name id-ownrun-github --query clientId -o tsv)"
 echo "AZURE_TENANT_ID        $(az account show --query tenantId -o tsv)"
 echo "AZURE_SUBSCRIPTION_ID  $ABO"
+if [ -n "$MODELL" ]; then
+  echo "OWNRUN_MODELL_ADRESSE  https://$(az cognitiveservices account show --ids "$MODELL" --query 'properties.customSubDomainName' -o tsv).services.ai.azure.com/anthropic"
+else
+  echo "Dieses Abo darf Claude in Azure noch nicht nutzen (Kontingent ${FREI:-0}, nötig $MENGE)."
+  echo "Lege stattdessen einen Schlüssel auf https://platform.claude.com an und trage ihn als Secret ein. Er wird dabei nicht angezeigt:"
+  echo "  gh secret set OWNRUN_MODELL_SCHLUESSEL --repo $REPO"
+fi
+echo
+echo "Und als Variable: https://github.com/$REPO/settings/variables/actions"
 echo "OWNRUN_CLIENT_ID       $ENTRA_APP"
-echo "Und als Secret, weil Protokolle dieses Repos öffentlich sind:"
-echo "OWNRUN_MODELL_ADRESSE  https://$(az cognitiveservices account show --ids "$MODELL" --query 'properties.customSubDomainName' -o tsv).services.ai.azure.com/anthropic"

@@ -1,5 +1,4 @@
 // Station „Verstanden“: aus einem Wunsch wird eine Regel und ein Beispiel. Das Beispiel wird später zur Prüfung.
-import { AnthropicFoundry } from '@anthropic-ai/foundry-sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import { pruefeBeschreibung } from '../grundgeruest/basis/daten.js';
@@ -96,8 +95,8 @@ export function pruefeVorschlag(v, sammlungen, datenstand) {
 }
 
 export function verstehen(modell) {
-  const client = new AnthropicFoundry({ baseURL: modell.basis, azureADTokenProvider: modell.token, maxRetries: 3, timeout: 240_000 });
   return async ({ app, aenderung, wunsch, bisher, datenstand, nachfragen = [] }) => {
+    const client = modell.client({ maxRetries: 3, timeout: 240_000 });
     const lage = bisher
       ? `Die App gibt es schon.\n<aufbau>${JSON.stringify({ name: bisher.name, sammlungen: bisher.sammlungen })}</aufbau>\n<geltende_regeln>${JSON.stringify(bisher.beispiele.map(b => ({ nummer: b.id, regel: b.regel, beispiel: b.beispiel })))}</geltende_regeln>\n<gespeicherte_felder>${JSON.stringify(datenstand)}</gespeicherte_felder>`
       : 'Die App gibt es noch nicht.';

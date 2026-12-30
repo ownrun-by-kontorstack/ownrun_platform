@@ -8,8 +8,11 @@ param server string
 param oberflaeche string
 param tresor string
 param clientId string
+// Einer von beiden Wegen zum Sprachmodell: die Adresse in Azure oder ein eigener Schlüssel von Anthropic. Fehlen beide, läuft Ownrun, baut aber nichts.
 @secure()
-param modellAdresse string
+param modellAdresse string = ''
+@secure()
+param modellSchluessel string = ''
 param modell string = 'claude-opus-5-5'
 param serverIdentitaet { id: string, name: string, clientId: string }
 
@@ -45,14 +48,14 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
     configuration: {
       activeRevisionsMode: 'Single'
       ingress: { external: true, targetPort: 8080, transport: 'http', allowInsecure: false }
-      secrets: [{ name: 'modell-adresse', value: modellAdresse }]
+      secrets: concat(empty(modellAdresse) ? [] : [{ name: 'modell-adresse', value: modellAdresse }], empty(modellSchluessel) ? [] : [{ name: 'modell-schluessel', value: modellSchluessel }])
     }
     template: {
       containers: [{
         name: 'server'
         image: '${bilder}/ownrun-server:${fassung}'
         resources: { cpu: json('0.5'), memory: '1Gi' }
-        env: [
+        env: concat([
           { name: 'PORT', value: '8080' }
           { name: 'NODE_ENV', value: 'production' }
           { name: 'OWNRUN_FASSUNG', value: fassung }
@@ -61,12 +64,11 @@ resource app 'Microsoft.App/containerApps@2025-01-01' = {
           { name: 'OWNRUN_CLIENT_ID', value: clientId }
           { name: 'OWNRUN_KEYVAULT', value: tresor }
           { name: 'OWNRUN_MODELL', value: modell }
-          { name: 'OWNRUN_MODELL_ADRESSE', secretRef: 'modell-adresse' }
           { name: 'OWNRUN_WERKSTATT_JOB', value: werkstatt.id }
           { name: 'OWNRUN_BILD', value: werkstattBild }
           { name: 'OWNRUN_DATEN', value: '/daten' }
           { name: 'AZURE_CLIENT_ID', value: serverIdentitaet.clientId }
-        ]
+        ], empty(modellAdresse) ? [] : [{ name: 'OWNRUN_MODELL_ADRESSE', secretRef: 'modell-adresse' }], empty(modellSchluessel) ? [] : [{ name: 'OWNRUN_MODELL_SCHLUESSEL', secretRef: 'modell-schluessel' }])
         volumeMounts: [{ volumeName: 'daten', mountPath: '/daten' }]
         probes: [
           { type: 'Startup', httpGet: { path: '/gesund', port: 8080 }, periodSeconds: 5, failureThreshold: 30 }

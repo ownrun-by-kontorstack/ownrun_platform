@@ -12,7 +12,7 @@ permissions:
 env:
   GRUPPE: rg-ownrun
   BILDER: ghcr.io/ownrun-by-kontorstack
-  AUSWEISE: /subscriptions/${{ vars.AZURE_SUBSCRIPTION_ID }}/resourceGroups/rg-ownrun-zugang/providers/Microsoft.ManagedIdentity/userAssignedIdentities
+  AUSWEISE: /subscriptions/${{ secrets.AZURE_SUBSCRIPTION_ID }}/resourceGroups/rg-ownrun-zugang/providers/Microsoft.ManagedIdentity/userAssignedIdentities
 
 jobs:
   mail-test:
@@ -92,9 +92,9 @@ jobs:
       - name: Bei Azure anmelden, ohne Passwort
         uses: azure/login@v3
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Grundlage, Server und Werkstatt online bringen
         id: azure
@@ -102,12 +102,13 @@ jobs:
           DOMAIN: ${{ vars.OWNRUN_DOMAIN }}
           CLIENT: ${{ vars.OWNRUN_CLIENT_ID }}
           MODELL_ADRESSE: ${{ secrets.OWNRUN_MODELL_ADRESSE }}
+          MODELL_SCHLUESSEL: ${{ secrets.OWNRUN_MODELL_SCHLUESSEL }}
         run: |
           az deployment group create --resource-group "$GRUPPE" --name grundlage --template-file infra/main.bicep --output none --parameters domain="$DOMAIN"
           wert() { az deployment group show --resource-group "$GRUPPE" --name grundlage --query "properties.outputs.$1.value" --output tsv; }
           server=$(wert server); seite=$(wert adresse)
           az deployment group create --resource-group "$GRUPPE" --name server --template-file infra/server.bicep --output none --parameters \
-            bilder="$BILDER" fassung="$GITHUB_SHA" server="$server" oberflaeche="$seite" tresor="$(wert tresor)" clientId="$CLIENT" modellAdresse="$MODELL_ADRESSE" \
+            bilder="$BILDER" fassung="$GITHUB_SHA" server="$server" oberflaeche="$seite" tresor="$(wert tresor)" clientId="$CLIENT" modellAdresse="$MODELL_ADRESSE" modellSchluessel="$MODELL_SCHLUESSEL" \
             serverIdentitaet="$(az identity show --ids "$AUSWEISE/id-ownrun-server" --query '{id:id,name:name,clientId:clientId}' --output json)"
           for i in $(seq 1 60); do
             if curl -fsS "https://$server/gesund" | grep -q "$GITHUB_SHA"; then da=ja; echo "Server läuft nach $((i * 5 - 5)) Sekunden"; break; fi
