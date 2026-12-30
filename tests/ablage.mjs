@@ -15,7 +15,7 @@ const TABELLE = ['CREATE SCHEMA IF NOT EXISTS app', 'CREATE TABLE IF NOT EXISTS 
 
 if (process.argv[2] === 'schreiber') { // Kind, das bestätigt, was gespeichert ist, bis es abgeschossen wird.
   const a = await oeffneAblage(process.argv[3]); await a.zusammen(async q => { for (const s of TABELLE) await q(s); });
-  for (let i = 0; ; i++) { const [z] = await a.zusammen(q => q('INSERT INTO app.t (text) VALUES ($1) RETURNING id', ['n' + i])); process.stdout.write(z.id + '\n'); }
+  for (let i = 0; ; i++) { const [z] = await a.zusammen(q => q('INSERT INTO app.t (text) VALUES ($1) RETURNING id', ['n' + i])); await new Promise(f => process.stdout.write(z.id + '\n', f)); }
 }
 
 const ordner = await mkdtemp(join(tmpdir(), 'ablage-')); let n = 0;
@@ -42,6 +42,17 @@ await Promise.all([
     }
     const a = await oeffneAblage(o), da = (await alles(a)).map(z => Number(z.id)); await a.schliesse();
     assert.equal(new Set(da).size, da.length); assert.equal(new Set(bestaetigt).size, bestaetigt.length, 'Eine Nummer wurde zweimal vergeben'); for (const id of bestaetigt) assert.ok(da.includes(id), id + ' fehlt'); assert.ok(da.length - bestaetigt.length <= 8);
+  }),
+  pruefe('Lösen sich Exemplare mitten im Schreiben ab, geht nichts Bestätigtes verloren', async o => {
+    const bestaetigt = [], kinder = [];
+    for (let i = 0; i < 5; i++) {
+      const kind = spawn(process.execPath, [fileURLToPath(import.meta.url), 'schreiber', o], { stdio: ['ignore', 'pipe', 'ignore'] }); let t = '';
+      kind.stdout.on('data', d => { t += d; }); kinder.push({ kind, text: () => t, weg: new Promise(f => kind.once('close', f)) });
+      while (t.split('\n').length < 30 && kind.exitCode === null) await new Promise(f => setTimeout(f, 5)); // Das nächste startet, während dieses noch schreibt.
+    }
+    for (const k of kinder) { k.kind.kill('SIGKILL'); await k.weg; const da = k.text().split('\n').slice(0, -1).map(Number); assert.ok(da.length >= 29); bestaetigt.push(...da); }
+    const a = await oeffneAblage(o), da = (await alles(a)).map(z => Number(z.id)); await a.schliesse();
+    assert.equal(new Set(bestaetigt).size, bestaetigt.length, 'Eine Nummer wurde zweimal vergeben'); for (const id of bestaetigt) assert.ok(da.includes(id), id + ' fehlt'); assert.ok(da.length - bestaetigt.length <= 5);
   }),
   pruefe('Läuft das alte Exemplar noch, nimmt nur das neue etwas an', async o => {
     const alt = await oeffneAblage(o); await alt.zusammen(async q => { for (const s of TABELLE) await q(s); }); await alt.zusammen(q => q(`INSERT INTO app.t (text) VALUES ('alt')`));

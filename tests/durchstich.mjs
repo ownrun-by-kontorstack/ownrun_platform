@@ -9,6 +9,7 @@ const BILDER = process.env.BILDER; if (BILDER) await mkdir(BILDER, { recursive: 
 const o = await lokal({ port: 4480 }), browser = await chromium.launch(), beginn = Date.now();
 const fehler = [], kontext = await browser.newContext({ viewport: { width: 1360, height: 860 }, reducedMotion: 'reduce' }), s = await kontext.newPage();
 s.setDefaultTimeout(25_000);
+const DAUERT = { timeout: 120_000 }; // Bauen und Online stellen, auch auf einem langsamen Rechner
 s.on('pageerror', e => fehler.push('Skriptfehler: ' + e.message));
 s.on('console', m => { if (m.type() === 'error' && !/status of (401|409)/.test(m.text())) fehler.push('Konsole: ' + m.text()); });
 // Derselbe Mail-Test wie beim Prototyp, auf jedem Bildschirm in drei Größen. „Azure“ ist hier erlaubt: Der Mensch verbindet ja seins.
@@ -52,12 +53,12 @@ try {
 
   // 3. Vorschau und Verbesserung per Prompt
   const rahmen = s.frameLocator('iframe');
-  await rahmen.getByText('Bäckerei Sonne').first().waitFor(); await bild('3-vorschau');
+  await rahmen.getByText('Bäckerei Sonne').first().waitFor(DAUERT); await bild('3-vorschau');
   await rahmen.getByRole('button', { name: 'Firma anlegen' }).click(); await rahmen.locator('#f-name').fill('Vorschau AG'); await rahmen.getByRole('button', { name: 'Speichern' }).click();
   await rahmen.getByText('Vorschau AG').waitFor();
   await s.fill('#wunsch', 'Zeig bei Firmen den offenen Umsatz.'); await klick('Ändern');
   await klick('Stimmt so');
-  await rahmen.locator('td[data-titel="Offene Deals"]').first().waitFor(); const zweite = id(); assert.notEqual(zweite, erste);
+  await rahmen.locator('td[data-titel="Offene Deals"]').first().waitFor(DAUERT); const zweite = id(); assert.notEqual(zweite, erste);
   const verlauf = (await o.db.frage('SELECT was FROM ereignis WHERE aenderung = $1 ORDER BY id', [zweite])).map(z => z.was);
   assert.deepEqual(verlauf, ['gewuenscht', 'verstanden', 'gebaut', 'rot', 'gebaut', 'geprueft'], 'Roter Test hätte zurück zum Bauen führen müssen'); await bild('3-verbessert');
   sage('3: Vorschau gesehen, per Prompt verbessert, ein roter Test wurde aufgehalten');
@@ -65,7 +66,7 @@ try {
   // 4. Online stellen im eigenen Azure
   await s.getByRole('link', { name: 'Online stellen' }).click();
   await s.getByText('Mein Azure').waitFor(); await bild('4-online-stellen'); await klick('Online stellen');
-  await s.getByText('CRM läuft.').waitFor(); await bild('4-laeuft');
+  await s.getByText('CRM läuft.').waitFor(DAUERT); await bild('4-laeuft');
   const adresse = await s.getByRole('link', { name: 'App öffnen' }).getAttribute('href');
   assert.equal((await fetch(adresse + '/api/firmen')).status, 401, 'Die App ist ohne Login offen');
   const crm = await kontext.newPage(); crm.setDefaultTimeout(20_000); crm.on('pageerror', e => fehler.push('CRM: ' + e.message));
@@ -81,8 +82,8 @@ try {
   await crm.fill('#f-titel', 'Großauftrag'); await crm.fill('#f-wert', '80.000'); await crm.selectOption('#f-phase', 'Angebot'); await crm.selectOption('#f-firma', { label: 'Echte Kundin GmbH' }); await crm.getByRole('button', { name: 'Speichern' }).click(); await crm.getByText('Großauftrag').waitFor();
   await s.getByRole('link', { name: 'Zur Übersicht' }).click(); await bild('5-app');
   await s.fill('#wunsch', 'Deals ab 50.000 Euro brauchen eine Freigabe. Ab 50.000 € nur mit Freigabe gewonnen.'); await klick('Los geht’s'); await klick('Stimmt so');
-  await rahmen.getByText('Bäckerei Sonne').first().waitFor();
-  await s.getByRole('link', { name: 'Online stellen' }).click(); await klick('Online stellen'); await s.getByText('CRM läuft.').waitFor();
+  await rahmen.getByText('Bäckerei Sonne').first().waitFor(DAUERT);
+  await s.getByRole('link', { name: 'Online stellen' }).click(); await klick('Online stellen'); await s.getByText('CRM läuft.').waitFor(DAUERT);
   await crm.goto(adresse + '/#deals'); await crm.reload(); await crm.getByText('Großauftrag').click(); await crm.getByRole('button', { name: 'Ändern' }).click();
   await crm.selectOption('#f-phase', 'Gewonnen'); await crm.getByRole('button', { name: 'Speichern' }).click(); await crm.getByText('braucht zuerst eine Freigabe').waitFor();
   await crm.check('#f-freigegeben'); await crm.getByRole('button', { name: 'Speichern' }).click(); await crm.locator('dd', { hasText: 'Gewonnen' }).waitFor(); await crm.goto(adresse + '/#firmen'); await crm.locator('a.name', { hasText: 'Echte Kundin GmbH' }).waitFor();
@@ -90,7 +91,7 @@ try {
 
   // 6. Zurück ohne Datenverlust
   await s.getByRole('link', { name: 'Zur Übersicht' }).click(); await klick('Zurück'); await bild('6-zurueck'); await klick('Zurückgehen');
-  await s.getByText('Die alte Version ist wieder da').waitFor();
+  await s.getByText('Die alte Version ist wieder da').waitFor(DAUERT);
   await crm.goto(adresse + '/#deals'); await crm.reload(); await crm.getByText('Großauftrag').click(); await crm.locator('dd', { hasText: '80.000' }).waitFor();
   assert.equal(await crm.getByText('Freigegeben').count(), 0, 'Es läuft noch die neue Version');
   await s.getByRole('link', { name: 'Zur Übersicht' }).click(); await s.getByText('Zur alten Version zurück').first().waitFor(); await bild('6-akte');
