@@ -1,0 +1,151 @@
+name: Online bringen
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GRUPPE: rg-ownrun
+  BILDER: ghcr.io/ownrun-by-kontorstack
+  AUSWEISE: /subscriptions/${{ secrets.AZURE_SUBSCRIPTION_ID }}/resourceGroups/rg-ownrun-zugang/providers/Microsoft.ManagedIdentity/userAssignedIdentities
+
+jobs:
+  mail-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+
+  bilder:
+    # Der ganze Weg noch einmal, jetzt mit der echten Werkstatt im Container. Genau dieses Bild geht danach online.
+    needs: mail-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: bilder-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Bilder bauen
+        run: |
+          docker build --target werkstatt --tag ownrun-werkstatt .
+          docker build --target server --tag ownrun-server .
+          docker run --rm ownrun-server node -e "import('/ownrun/plattform/server.js').then(m => { if (typeof m.starte !== 'function') process.exit(1); })"
+      - name: Sechs Schritte mit der echten Werkstatt
+        env:
+          OWNRUN_BILD: ownrun-werkstatt
+        run: node tests/durchstich.mjs
+
+      - name: Bilder veröffentlichen
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for b in werkstatt server; do
+            docker tag "ownrun-$b" "$BILDER/ownrun-$b:$GITHUB_SHA"
+            docker push --quiet "$BILDER/ownrun-$b:$GITHUB_SHA"
+          done
+          docker logout ghcr.io
+          # Azure holt die Bilder ohne Anmeldung. Das geht nur, wenn sie öffentlich sind.
+          for b in werkstatt server; do
+            docker manifest inspect "$BILDER/ownrun-$b:$GITHUB_SHA" > /dev/null || { echo "::error::Das Bild ownrun-$b ist nicht öffentlich. Einmal umstellen: https://github.com/orgs/ownrun-by-kontorstack/packages/container/ownrun-$b/settings"; zu=ja; }
+          done
+          [ -z "$zu" ]
+
+  online:
+    # Nur main darf nach Azure. Azure lässt andere Branches auch von sich aus nicht rein.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [mail-test, bilder]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: online
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+
+      - name: Bei Azure anmelden, ohne Passwort
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Grundlage, Server und Werkstatt online bringen
+        id: azure
+        env:
+          DOMAIN: ${{ vars.OWNRUN_DOMAIN }}
+          CLIENT: ${{ vars.OWNRUN_CLIENT_ID }}
+          MODELL_ADRESSE: ${{ secrets.OWNRUN_MODELL_ADRESSE }}
+          MODELL_SCHLUESSEL: ${{ secrets.OWNRUN_MODELL_SCHLUESSEL }}
+        run: |
+          az deployment group create --resource-group "$GRUPPE" --name grundlage --template-file infra/main.bicep --output none --parameters domain="$DOMAIN"
+          wert() { az deployment group show --resource-group "$GRUPPE" --name grundlage --query "properties.outputs.$1.value" --output tsv; }
+          server=$(wert server); seite=$(wert adresse)
+          az deployment group create --resource-group "$GRUPPE" --name server --template-file infra/server.bicep --output none --parameters \
+            bilder="$BILDER" fassung="$GITHUB_SHA" server="$server" oberflaeche="$seite" tresor="$(wert tresor)" clientId="$CLIENT" modellAdresse="$MODELL_ADRESSE" modellSchluessel="$MODELL_SCHLUESSEL" \
+            serverIdentitaet="$(az identity show --ids "$AUSWEISE/id-ownrun-server" --query '{id:id,name:name,clientId:clientId}' --output json)"
+          for i in $(seq 1 60); do
+            if curl -fsS "https://$server/gesund" | grep -q "$GITHUB_SHA"; then da=ja; echo "Server läuft nach $((i * 5 - 5)) Sekunden"; break; fi
+            sleep 5
+          done
+          [ "$da" = ja ] || { echo "::error::Der Server meldet diese Fassung nach 5 Minuten nicht"; exit 1; }
+          sed -i "s#__SERVER__#https://$server#g" oberflaeche/staticwebapp.config.json
+          jq -n --arg server "https://$server" --arg clientId "$CLIENT" '{$server, $clientId}' > oberflaeche/einstellungen.json
+          echo "name=$(wert name)" >> "$GITHUB_OUTPUT"
+          echo "url=https://$seite" >> "$GITHUB_OUTPUT"
+
+      - name: Upload-Schlüssel frisch holen, er wird nirgends abgelegt
+        id: schluessel
+        env:
+          NAME: ${{ steps.azure.outputs.name }}
+        run: |
+          wert=$(az staticwebapp secrets list --resource-group "$GRUPPE" --name "$NAME" --query properties.apiKey --output tsv)
+          echo "::add-mask::$wert"
+          echo "wert=$wert" >> "$GITHUB_OUTPUT"
+
+      - name: Oberfläche hochladen
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ steps.schluessel.outputs.wert }}
+          action: upload
+          app_location: oberflaeche
+          skip_app_build: true
+          skip_api_build: true
+
+      - name: Warten, bis genau diese Version online ist, dann prüfen
+        env:
+          URL: ${{ steps.azure.outputs.url }}
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "$URL/app.js" | cmp -s - oberflaeche/app.js; then da=ja; echo "Online nach $((i * 5 - 5)) Sekunden"; break; fi
+            sleep 5
+          done
+          [ "$da" = ja ] || { echo "::error::Die neue Version ist nach 150 Sekunden nicht unter $URL zu sehen"; exit 1; }
+          node tests/online.mjs
+          echo "Ownrun läuft: $URL" >> "$GITHUB_STEP_SUMMARY"

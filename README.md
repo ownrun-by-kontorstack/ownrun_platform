@@ -2,11 +2,11 @@
 
 **Mit KI ist das Bauen leicht. Mit Ownrun auch der Rest.**
 
-Ownrun bringt Software, die mit KI gebaut wurde, sicher online und hält sie am Laufen. Mehr dazu auf [ownrun.org](https://ownrun.org).
+Ownrun bringt Software, die mit KI gebaut wurde, sicher online und hält sie am Laufen. Mehr dazu auf [ownrun.org](https://ownrun.org). Warum es Ownrun gibt, steht in der [Vision](VISION.md).
 
 ## Stand
 
-Ownrun ist in der Entwicklung. Der erste Code folgt hier.
+Ownrun ist in der Entwicklung. Der erste Code folgt hier. So soll sich Ownrun bedienen lassen: [UI/UX-Konzept](docs/ux-konzept.md) mit klickbarem [Prototyp](prototyp/index.html).
 
 ## Lizenz
 

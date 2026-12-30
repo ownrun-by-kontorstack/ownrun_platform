@@ -1,0 +1,13 @@
+{
+  "name": "Neue App",
+  "sammlungen": {
+    "eintraege": {
+      "titel": "Einträge",
+      "einzahl": "Eintrag",
+      "anzeige": "name",
+      "felder": {
+        "name": { "titel": "Name", "typ": "text", "pflicht": true }
+      }
+    }
+  }
+}
