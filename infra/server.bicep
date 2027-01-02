@@ -14,7 +14,7 @@ param modellAdresse string = ''
 @secure()
 param modellSchluessel string = ''
 // Muss zu KI_NAME in infra/modell.sh passen.
-param modell string = 'claude-sonnet-5-5'
+param modell string = 'claude-haiku-5-5'
 param serverIdentitaet { id: string, name: string, clientId: string }
 
 var tags = { projekt: 'ownrun' }

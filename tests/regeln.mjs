@@ -75,6 +75,12 @@ await pruefe('Das Kostenlimit hält, auch bei gleichzeitigen Anfragen, und warnt
   await m.buche({ app: 'a', aenderung: 'w1', zweck: 'bauen' }, { output_tokens: 42_000 });
   const s = await m.stand('a'); assert.equal(s.summe, 0.84); assert.equal(s.warnung, true); assert.equal(s.voll, false); await halt(m.reserviere('a', 1000, 32_000), 402);
 });
+await pruefe('Ohne Angabe baut Haiku, und lange Anfragen zählen mit dem höheren Preis', async () => {
+  const m = modell(db, {}), eur = async u => { await m.buche({ app: 'a', aenderung: 'w1', zweck: 'preis' }, u); return Number((await db.eins(`DELETE FROM kosten WHERE zweck = 'preis' RETURNING eur`)).eur); };
+  assert.equal(m.name, 'claude-haiku-5-5');
+  assert.equal(await eur({ input_tokens: 20_000, cache_read_input_tokens: 80_000, output_tokens: 10_000 }), 0.0078);
+  assert.equal(await eur({ input_tokens: 20_001, cache_read_input_tokens: 80_000, output_tokens: 10_000 }), 0.039001);
+});
 await pruefe('Das Modell geht über Azure ohne Schlüssel und auch mit eigenem. Der bleibt im Server, und ohne Zugang sagt Ownrun es klar', async () => {
   const gesehen = [], falsch = http.createServer((a, w) => { gesehen.push(a.headers); w.writeHead(200, { 'content-type': 'application/json' }); w.end('{"usage":{"input_tokens":1,"output_tokens":1}}'); });
   await new Promise(f => falsch.listen(0, '127.0.0.1', f));

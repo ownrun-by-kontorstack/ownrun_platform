@@ -19,7 +19,7 @@ Gewünscht → Verstanden → Gebaut → Geprüft → Bestätigt → Online
 | Prüfstand | Eigener Lauf, eigener Container. Der Agent kann ihn weder sehen noch ändern | Wer baut, prüft nicht |
 | Rot | Geht zurück an den Agenten, höchstens drei Versuche | Rotes erreicht den Menschen nicht als „fertig“ |
 | Zugang zum Modell | Nur über Ownrun, mit Einmal-Schlüssel pro Lauf | Der Agent hat keinen echten Schlüssel, und jede Anfrage zählt ins Limit |
-| Sprachmodell | Claude Sonnet 5.5 in Azure, ohne Schlüssel. Es darf in einem anderen Abo liegen als Ownrun | Neue Abos haben für Claude oft kein Kontingent. Sonnet bekommt dort mehr als Opus und kostet die Hälfte |
+| Sprachmodell | Claude Haiku 5.5 in Azure, ohne Schlüssel. Es darf in einem anderen Abo liegen als Ownrun | Neue Abos haben für Claude oft kein Kontingent. Haiku ist das günstigste Modell und reicht für den Anfang. Ein größeres ist eine Zeile in `infra/modell.sh` und `infra/server.bicep` |
 | Kosten beim Bauen | 15 € pro App und Monat, Hinweis ab 80 %. Vor jeder Anfrage wird der schlimmste Fall reserviert | Das Limit hält, auch bei gleichzeitigen Anfragen |
 | Kosten im Betrieb | Höchstens ein kleines Exemplar, dazu ein Budget mit Mail | Azure kennt keinen harten Kostenstopp. Die festen Größen begrenzen nach oben |
 | Azure des Kunden | Der Browser legt alles mit dem Konto des Menschen an, eine Ressourcengruppe pro App | Ownrun braucht und bekommt dort kein Recht |
