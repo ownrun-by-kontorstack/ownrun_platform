@@ -68,7 +68,8 @@ await Promise.all([
   }),
   pruefe('Was abgelehnt wurde, taucht auch später nicht auf', async o => {
     const alt = await oeffneAblage(o); await alt.zusammen(async q => { for (const s of TABELLE) await q(s); });
-    const neu = oeffneAblage(o, { ruhe: 600 }); await new Promise(f => setTimeout(f, 250)); await assert.rejects(alt.zusammen(q => q(`INSERT INTO app.t (text) VALUES ('Rechnung')`)), e => e.status === 503);
+    const neu = oeffneAblage(o, { ruhe: 600 }); while (!(await readdir(o)).includes('00000002.jsonl')) await new Promise(f => setTimeout(f, 5)); // Erst wenn das neue angemeldet ist, darf vom alten nichts mehr stehen bleiben.
+    await assert.rejects(alt.zusammen(q => q(`INSERT INTO app.t (text) VALUES ('Rechnung')`)), e => e.status === 503);
     const n = await neu; await n.zusammen(q => q(`INSERT INTO app.t (text) VALUES ('Rechnung')`)); assert.equal((await alles(n)).length, 1); await alt.schliesse(); await n.schliesse();
   }),
   pruefe('Fehlt am Ende einer alten Datei etwas, fällt das auf', async o => {

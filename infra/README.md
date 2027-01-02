@@ -53,7 +53,8 @@ Du brauchst ein eigenes Azure-Abo für Ownrun und darin die Rolle „Besitzer“
 ## Eigene Adresse app.ownrun.org
 
 1. Im DNS einen CNAME `app` auf die Azure-Adresse aus dem ersten Lauf anlegen. Bei Cloudflare den Proxy dafür ausschalten („Nur DNS“).
-2. Bei GitHub die Variable `OWNRUN_DOMAIN` auf `app.ownrun.org` setzen und den Workflow „Online bringen“ neu starten.
+2. In der App-Registrierung der Anmeldung `https://app.ownrun.org/` als Umleitungsadresse für Single-Page-Apps ergänzen.
+3. Bei GitHub die Variable `OWNRUN_DOMAIN` auf `app.ownrun.org` setzen und den Workflow „Online bringen“ neu starten.
 
 ## Zurück zur alten Version
 
