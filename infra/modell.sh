@@ -33,29 +33,17 @@ if ! az cognitiveservices account show --subscription "$KI_ABO" --resource-group
   az cognitiveservices account create --subscription "$KI_ABO" --resource-group "$GRUPPE" --name "$KI" --location "$KI_ORT" --kind AIServices --sku S0 --custom-domain "$KI" --tags projekt=ownrun --yes --output none
 fi
 KONTO="/subscriptions/$KI_ABO/resourceGroups/$GRUPPE/providers/Microsoft.CognitiveServices/accounts/$KI"
-az resource update --ids "$KONTO" --set properties.disableLocalAuth=true --output none
+az resource update --subscription "$KI_ABO" --resource-group "$GRUPPE" --name "$KI" --resource-type Microsoft.CognitiveServices/accounts --set properties.disableLocalAuth=true --output none
 
-# Die Rolle gibt es im ganzen Verzeichnis nur einmal. Kommt ein Abo dazu, muss sie es kennen.
-ROLLE="Ownrun Modell nutzen"
-DA=$(az role definition list --subscription "$ABO" --custom-role-only true --name "$ROLLE" --query '[0]' -o json)
-NEU=$(DA="$DA" ROLLE="$ROLLE" ABOS="$ABO $KI_ABO" python3 - <<'PY'
-import json, os
-da = json.loads(os.environ['DA'] or 'null')
-orte = {f'/subscriptions/{a}' for a in os.environ['ABOS'].split()}
-if da and orte <= set(da['assignableScopes']): raise SystemExit
-r = {'Name': os.environ['ROLLE'], 'Description': 'Ruft das Sprachmodell auf, sieht weder Schlüssel noch Einstellungen.', 'Actions': [],
-     'DataActions': ['Microsoft.CognitiveServices/accounts/AIServices/providers/action'], 'AssignableScopes': sorted(orte | set(da['assignableScopes'] if da else []))}
-if da: r['Id'] = da['name']
-print(json.dumps(r))
-PY
-)
-if [ -n "$NEU" ]; then
-  if [ "$DA" = null ] || [ -z "$DA" ]; then tat=create; else tat=update; fi
-  az role definition "$tat" --subscription "$ABO" --role-definition "$NEU" --output none
+# Jedes Abo mit Claude hat seine eigene Rolle. Beide Abos dürfen verschiedene Besitzer haben, und keiner braucht Rechte beim anderen.
+ROLLE="Ownrun Modell nutzen ${KI#ownrun-ki-}"
+if [ "$(az role definition list --subscription "$KI_ABO" --custom-role-only true --name "$ROLLE" --query 'length(@)' -o tsv)" = 0 ]; then
+  az role definition create --subscription "$KI_ABO" --output none --role-definition "{\"Name\":\"$ROLLE\",\"Description\":\"Ruft das Sprachmodell auf, sieht weder Schlüssel noch Einstellungen.\",
+    \"Actions\":[],\"DataActions\":[\"Microsoft.CognitiveServices/accounts/AIServices/providers/action\"],\"AssignableScopes\":[\"/subscriptions/$KI_ABO\"]}"
   sleep 20
 fi
 WER=$(az identity show --subscription "$ABO" --resource-group "$ZUGANG" --name id-ownrun-server --query principalId -o tsv)
-for i in 1 2 3 4 5; do # Eine geänderte Rolle ist nicht überall sofort bekannt.
+for i in 1 2 3 4 5; do # Eine neue Rolle ist nicht überall sofort bekannt.
   az role assignment create --subscription "$KI_ABO" --assignee-principal-type ServicePrincipal --assignee-object-id "$WER" --role "$ROLLE" --scope "$KONTO" --output none && break
   [ "$i" = 5 ] && exit 1; sleep $((i * 10))
 done
