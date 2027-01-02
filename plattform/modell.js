@@ -14,7 +14,7 @@ const MAX_AUS = 32_000;
 const KOPF = ['anthropic-version', 'anthropic-beta', 'content-type', 'accept'];
 
 export function modell(db, env) {
-  const name = env.OWNRUN_MODELL || 'claude-opus-5-5', preis = PREISE[name], schluessel = env.OWNRUN_MODELL_SCHLUESSEL || '',
+  const name = env.OWNRUN_MODELL || 'claude-sonnet-5-5', preis = PREISE[name], schluessel = env.OWNRUN_MODELL_SCHLUESSEL || '',
     basis = (env.OWNRUN_MODELL_ADRESSE || (schluessel ? 'https://api.anthropic.com' : '')).replace(/\/$/, '');
   if (!preis) throw new Error(`Für das Modell ${name} fehlt der Preis.`);
   // Zwei Wege zum Modell: über Azure mit dem Ausweis des Servers, oder direkt bei Anthropic mit einem eigenen Schlüssel, der nur hier im Server liegt.

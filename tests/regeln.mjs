@@ -75,13 +75,15 @@ await pruefe('Das Kostenlimit hält, auch bei gleichzeitigen Anfragen, und warnt
   await m.buche({ app: 'a', aenderung: 'w1', zweck: 'bauen' }, { output_tokens: 42_000 });
   const s = await m.stand('a'); assert.equal(s.summe, 0.84); assert.equal(s.warnung, true); assert.equal(s.voll, false); await halt(m.reserviere('a', 1000, 32_000), 402);
 });
-await pruefe('Das Modell geht auch mit eigenem Schlüssel. Der bleibt im Server, und ohne Zugang sagt Ownrun es klar', async () => {
+await pruefe('Das Modell geht über Azure ohne Schlüssel und auch mit eigenem. Der bleibt im Server, und ohne Zugang sagt Ownrun es klar', async () => {
   const gesehen = [], falsch = http.createServer((a, w) => { gesehen.push(a.headers); w.writeHead(200, { 'content-type': 'application/json' }); w.end('{"usage":{"input_tokens":1,"output_tokens":1}}'); });
   await new Promise(f => falsch.listen(0, '127.0.0.1', f));
   const raus = {  kopf: null, text: '', on() {}, writeHead(s, k) { this.kopf = k; }, write(t) { this.text += t; }, end() {} };
   const frage = m => m.vermittle({ method: 'POST', headers: { authorization: 'Bearer lauf', 'x-api-key': 'lauf', 'anthropic-version': '2023-06-01' } }, raus, '/v1/messages/count_tokens', '{"messages":[]}', { app: 'a', aenderung: 'w1' });
   await frage(modell(db, { OWNRUN_MODELL_SCHLUESSEL: 'geheim', OWNRUN_MODELL_ADRESSE: 'http://127.0.0.1:' + falsch.address().port }));
   assert.equal(gesehen[0]['x-api-key'], 'geheim'); assert.equal(gesehen[0].authorization, undefined); assert.ok(!(raus.text + JSON.stringify(raus.kopf)).includes('geheim'));
+  await frage(modell(db, { OWNRUN_ENTWICKLUNG: '1', OWNRUN_TEST_AUSWEIS: 'azure', OWNRUN_MODELL_ADRESSE: 'http://127.0.0.1:' + falsch.address().port }));
+  assert.equal(gesehen[1].authorization, 'Bearer azure'); assert.equal(gesehen[1]['x-api-key'], undefined, 'Über Azure geht es ohne Schlüssel');
   await halt(frage(modell(db, {})), 503); falsch.close();
 });
 await db.schliesse();
