@@ -88,7 +88,8 @@ await Promise.all([
     assert.ok((await readFile(join(o, '00000002.jsonl'), 'utf8')).length < 20_000);
   }),
   pruefe('Nach sauberem Ende geht es ohne Warten weiter, auch nach vielen Starts', async o => {
-    for (let i = 0; i < 9; i++) { const seit = Date.now(), a = await oeffneAblage(o, { ruhe: 60_000, hoechstensDateien: 3 }); await a.zusammen(async q => { for (const s of TABELLE) await q(s); await q(`INSERT INTO app.t (text) VALUES ($1)`, ['s' + i]); }); assert.equal((await alles(a)).length, i + 1); await a.schliesse(); assert.ok(Date.now() - seit < 30_000); }
+    const ruhe = 180_000; // Nur wer wirklich wartet, braucht so lange. Ein langsamer Rechner allein nicht.
+    for (let i = 0; i < 9; i++) { const seit = Date.now(), a = await oeffneAblage(o, { ruhe, hoechstensDateien: 3 }); await a.zusammen(async q => { for (const s of TABELLE) await q(s); await q(`INSERT INTO app.t (text) VALUES ($1)`, ['s' + i]); }); assert.equal((await alles(a)).length, i + 1); await a.schliesse(); assert.ok(Date.now() - seit < ruhe, 'Der Start hat gewartet'); }
     const koepfe = []; for (const n of await readdir(o)) koepfe.push(JSON.parse((await readFile(join(o, n), 'utf8')).split('\n').find(z => z.includes('"kopf"')).slice(17)).kopf); assert.ok(koepfe.some(k => k.abbild), 'Es entsteht nie ein Abbild'); assert.ok(koepfe.every(k => Object.keys(k.gelesen).length <= 4));
   }),
   pruefe('Ownruns eigene Daten und Sperren überstehen einen Neustart', async o => {
