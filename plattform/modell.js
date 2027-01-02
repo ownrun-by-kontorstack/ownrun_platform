@@ -8,13 +8,16 @@ import { Halt } from './kette.js';
 // Preise je 1 Mio. Tokens. In US-Dollar gelistet, vorsichtig 1:1 als Euro gerechnet.
 const PREISE = {
   'claude-opus-5-5': { ein: 4, aus: 20, lesen: 0.2, schreiben: 5 },
-  'claude-sonnet-5-5': { ein: 2, aus: 10, lesen: 0.1, schreiben: 2.5 }
+  'claude-sonnet-5-5': { ein: 2, aus: 10, lesen: 0.1, schreiben: 2.5 },
+  // Haiku kostet mehr, sobald eine Anfrage über 100.000 Tokens Eingabe hat. Gelesenes aus dem Zwischenspeicher zählt dabei mit.
+  'claude-haiku-5-5': { ein: 0.1, aus: 0.5, lesen: 0.01, schreiben: 0.125, lang: { ein: 0.5, aus: 2.5, lesen: 0.05, schreiben: 0.625 } }
 };
+const LANG = 100_000;
 const MAX_AUS = 32_000;
 const KOPF = ['anthropic-version', 'anthropic-beta', 'content-type', 'accept'];
 
 export function modell(db, env) {
-  const name = env.OWNRUN_MODELL || 'claude-opus-5-5', preis = PREISE[name], schluessel = env.OWNRUN_MODELL_SCHLUESSEL || '',
+  const name = env.OWNRUN_MODELL || 'claude-haiku-5-5', preis = PREISE[name], schluessel = env.OWNRUN_MODELL_SCHLUESSEL || '',
     basis = (env.OWNRUN_MODELL_ADRESSE || (schluessel ? 'https://api.anthropic.com' : '')).replace(/\/$/, '');
   if (!preis) throw new Error(`Für das Modell ${name} fehlt der Preis.`);
   // Zwei Wege zum Modell: über Azure mit dem Ausweis des Servers, oder direkt bei Anthropic mit einem eigenen Schlüssel, der nur hier im Server liegt.
@@ -23,7 +26,11 @@ export function modell(db, env) {
   const bereit = () => { if (!basis) throw new Halt('Ownrun kann gerade nichts bauen: Das Sprachmodell ist noch nicht verbunden.', 503); };
   const reserviert = new Map(); // App → Summe laufender Anfragen, damit parallele Anfragen das Limit nicht gemeinsam reißen
 
-  const eur = u => ((u.input_tokens || 0) * preis.ein + (u.output_tokens || 0) * preis.aus + (u.cache_read_input_tokens || 0) * preis.lesen + (u.cache_creation_input_tokens || 0) * preis.schreiben) / 1e6;
+  const preisBei = eingabe => eingabe > LANG && preis.lang || preis;
+  const eur = u => {
+    const ein = u.input_tokens || 0, gelesen = u.cache_read_input_tokens || 0, geschrieben = u.cache_creation_input_tokens || 0, p = preisBei(ein + gelesen + geschrieben);
+    return (ein * p.ein + (u.output_tokens || 0) * p.aus + gelesen * p.lesen + geschrieben * p.schreiben) / 1e6;
+  };
 
   async function stand(app) {
     const z = await db.eins(`SELECT a.grenze, coalesce((SELECT sum(eur) FROM kosten k WHERE k.app = a.id AND k.zeit >= date_trunc('month', now())), 0) AS summe FROM app a WHERE a.id = $1`, [app]);
@@ -32,7 +39,7 @@ export function modell(db, env) {
   }
   /** Reserviert den schlimmsten Fall. So wird das Limit nie überschritten, auch nicht um eine Anfrage. */
   async function reserviere(app, zeichen, maxAus) {
-    const hoechstens = ((zeichen / 2.5) * preis.schreiben + maxAus * preis.aus) / 1e6, s = await stand(app), offen = reserviert.get(app) || 0;
+    const ein = zeichen / 2.5, p = preisBei(ein), hoechstens = (ein * p.schreiben + maxAus * p.aus) / 1e6, s = await stand(app), offen = reserviert.get(app) || 0;
     if (s.summe + offen + hoechstens > s.grenze) throw new Halt('Das Kostenlimit dieser App ist erreicht. Du kannst es bei „Kosten“ ändern.', 402);
     reserviert.set(app, offen + hoechstens);
     return () => reserviert.set(app, Math.max(0, (reserviert.get(app) || 0) - hoechstens));
